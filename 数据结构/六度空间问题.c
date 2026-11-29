@@ -7,7 +7,6 @@
  */
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 /* ======================== 图的邻接表结构 ======================== */
 
@@ -88,6 +87,47 @@ static void destroyGraph(Graph *g)
     free(g->heads);
     g->heads = NULL;
     g->vertexCount = 0;
+}
+
+/* 读入顶点数和边，建立无向图。建图失败时释放已分配的空间。 */
+static int buildGraph(Graph *g)
+{
+    int n, m, i;
+
+    printf("请输入顶点数 n 和边数 m：");
+
+    if (scanf("%d%d", &n, &m) != 2 || n <= 0 || m < 0) {
+        printf("输入错误：顶点数必须大于 0，边数不能小于 0。\n");
+        return 0;
+    }
+
+    if (!initGraph(g, n)) {
+        printf("图的邻接表初始化失败。\n");
+        return 0;
+    }
+
+    printf("请依次输入 %d 条无向边（每行两个顶点编号）：\n", m);
+    for (i = 0; i < m; ++i) {
+        int u, v;
+
+        if (scanf("%d%d", &u, &v) != 2) {
+            printf("边输入格式错误。\n");
+            destroyGraph(g);
+            return 0;
+        }
+
+        if (u < 1 || u > n || v < 1 || v > n) {
+            printf("第 %d 条边的顶点编号无效，已跳过。\n", i + 1);
+            continue;
+        }
+
+        if (!addUndirectedEdge(g, u, v)) {
+            printf("添加边时内存分配失败。\n");
+            destroyGraph(g);
+            return 0;
+        }
+    }
+    return 1;
 }
 
 static void printGraph(const Graph *g)
@@ -214,6 +254,7 @@ static void destroyDFSFrameStack(DFSFrameStack *s)
     s->capacity = 0;
 }
 
+
 /* ======================== 必做：六度空间 BFS ======================== */
 
 /*
@@ -237,7 +278,7 @@ static void bfsSixDegrees(const Graph *g)
     printf("\n========== 六度空间统计（BFS） ==========\n");
 
     for (start = 1; start <= n; ++start) {
-        int reachable = 0;
+        int reachable = 1;  /* 起点到自身的距离为 0 */
 
         for (i = 1; i <= n; ++i) dist[i] = -1;
         clearQueue(&q);
@@ -257,13 +298,11 @@ static void bfsSixDegrees(const Graph *g)
                 if (dist[v] == -1) {
                     dist[v] = dist[u] + 1;
                     enqueue(&q, v);
+                    ++reachable;
                 }
             }
         }
 
-        for (i = 1; i <= n; ++i) {
-            if (dist[i] >= 0 && dist[i] <= 6) reachable++;
-        }
 
         printf("顶点 %d：6 步内可达 %d/%d 个顶点，占比 %.2f%%\n",
                start, reachable, n, 100.0 * reachable / n);
@@ -313,6 +352,7 @@ static void dfsNonRecursive(const Graph *g, int start)
     destroyDFSFrameStack(&s);
     free(visited);
 }
+
 
 /* ======================== 选作2：DFS/BFS 生成森林 ======================== */
 
@@ -557,46 +597,12 @@ static int readStartVertex(const Graph *g)
 
 int main(void)
 {
-    Graph graph;
-    int n, m, i;
+    Graph graph = {0};
     int choice;
 
-    graph.vertexCount = 0;
-    graph.heads = NULL;
-
     printf("========== 实验三：图的遍历及应用 ==========\n");
-    printf("请输入顶点数 n 和边数 m：");
-
-    if (scanf("%d%d", &n, &m) != 2 || n <= 0 || m < 0) {
-        printf("输入错误：顶点数必须大于 0，边数不能小于 0。\n");
+    if (!buildGraph(&graph)) {
         return 1;
-    }
-
-    if (!initGraph(&graph, n)) {
-        printf("图的邻接表初始化失败。\n");
-        return 1;
-    }
-
-    printf("请依次输入 %d 条无向边（每行两个顶点编号）：\n", m);
-    for (i = 0; i < m; ++i) {
-        int u, v;
-
-        if (scanf("%d%d", &u, &v) != 2) {
-            printf("边输入格式错误。\n");
-            destroyGraph(&graph);
-            return 1;
-        }
-
-        if (u < 1 || u > n || v < 1 || v > n) {
-            printf("第 %d 条边的顶点编号无效，已跳过。\n", i + 1);
-            continue;
-        }
-
-        if (!addUndirectedEdge(&graph, u, v)) {
-            printf("添加边时内存分配失败。\n");
-            destroyGraph(&graph);
-            return 1;
-        }
     }
 
     printGraph(&graph);
@@ -650,5 +656,3 @@ int main(void)
     destroyGraph(&graph);
     return 0;
 }
-
-/*
