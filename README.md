@@ -12,6 +12,8 @@
 
 ### 🐍 Python
 
+- [数据科学导论实验代码](Python/README.md)：四个实验共 23 个脚本（NumPy / Matplotlib / SciPy / scikit-learn），运行结果图见 `Python/运行结果`
+
 
 
 ### 🧱 数据结构
